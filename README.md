@@ -70,3 +70,5 @@ npm run preview
 GitHub Actions runs the Vitest suite, TypeScript checks and production build on pushes and pull requests. To host TraceDiff, serve the contents of `dist/` from a static HTTP server. Relative asset paths also support a project subdirectory on GitHub Pages.
 
 For a parsing or matching bug, include a minimal synthetic example that reproduces it. Real HAR exports can contain session credentials.
+
+The static build includes [third-party notices](public/third-party-notices.txt) for the bundled fonts, icons and React packages.
