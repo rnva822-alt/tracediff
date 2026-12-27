@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.har
+*.har.json
+*.log
+*.local
+.env*
+.DS_Store
