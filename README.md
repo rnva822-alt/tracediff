@@ -16,6 +16,14 @@ TraceDiff opens with two [synthetic recordings](src/example.ts). The second chec
 
 These observations give you places to investigate. Requests overlap, so adding their individual delays won’t explain the change in total elapsed time.
 
+## Set a performance budget
+
+Click **Check budgets** to compare the complete captures against [editable limits](docs/budget.png). The example exceeds all four starting limits. Raise the network span allowance to 733 ms and the first check passes, since equality is allowed. Try swapping the recordings to see how the direction affects the result.
+
+The other limits cover growth in decimal kB, the largest positive duration change among paired requests and newly failing calls. A new failed request counts even when another failure disappears. Filters leave the verdict unchanged. **Ignore query strings** changes request matching and can affect the result.
+
+**Export budget JSON** downloads the verdict, four thresholds, aggregate measurements and coverage information. The report omits URLs, filenames and request rows. A known violation produces a failure. Otherwise missing byte counts, zero matched pairs, skipped entries or multiple pages trigger a review. Limits stay in this tab until you reload.
+
 ## Run locally
 
 Use Node.js 24 and npm. The app needs no API keys, database or environment variables.

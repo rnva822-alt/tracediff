@@ -7,6 +7,7 @@ import {
   Clock3,
   Download,
   FileDown,
+  Gauge,
   HardDrive,
   Layers,
   LockKeyhole,
@@ -19,14 +20,16 @@ import { bytes, delta, direction, time } from './format'
 import type { Capture } from './har'
 import { Details, Guide, ImportDialog } from './Dialogs'
 import { Waterfall } from './Waterfall'
+import { BudgetDialog } from './BudgetDialog'
+import { defaults, type BudgetReport } from './budget'
 
 type Pair = readonly [Capture, Capture]
 
-function download(summary: Report['summary']) {
+function download(summary: Report['summary'] | BudgetReport) {
   const json = new Blob([JSON.stringify(summary, null, 2) + '\n'], { type: 'application/json' })
   const link = document.createElement('a')
   link.href = URL.createObjectURL(json)
-  link.download = 'tracediff-summary.json'
+  link.download = 'checks' in summary ? 'tracediff-budget.json' : 'tracediff-summary.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
@@ -90,7 +93,8 @@ export default function App() {
   const [sample, setSample] = useState(true)
   const [revision, setRevision] = useState(0)
   const [ignoreQuery, setIgnoreQuery] = useState(false)
-  const [dialog, setDialog] = useState<'import' | 'guide' | Row | null>(null)
+  const [dialog, setDialog] = useState<'import' | 'guide' | 'budget' | Row | null>(null)
+  const [limits, setLimits] = useState(defaults)
   const [before, after] = captures
   const { rows, summary, slowest } = useMemo(
     () => compare(before, after, ignoreQuery),
@@ -142,10 +146,16 @@ export default function App() {
               <h1 id="page-title">Network comparison</h1>
               {sample && <span className="sample">Sample data</span>}
             </div>
-            <button className="button primary" onClick={() => setDialog('import')}>
-              <Upload size={17} />
-              <span>Compare HAR files</span>
-            </button>
+            <div className="comparison-actions">
+              <button className="button outlined" onClick={() => setDialog('budget')}>
+                <Gauge size={17} />
+                Check budgets
+              </button>
+              <button className="button primary" onClick={() => setDialog('import')}>
+                <Upload size={17} />
+                <span>Compare HAR files</span>
+              </button>
+            </div>
           </div>
           <div className="legend">
             <div className="capture baseline">
@@ -200,6 +210,15 @@ export default function App() {
       </main>
       {dialog === 'import' && <ImportDialog close={close} load={load} />}
       {dialog === 'guide' && <Guide close={close} />}
+      {dialog === 'budget' && (
+        <BudgetDialog
+          close={close}
+          summary={summary}
+          limits={limits}
+          remember={setLimits}
+          download={download}
+        />
+      )}
       {typeof dialog === 'object' && dialog && <Details row={dialog} close={close} />}
     </>
   )

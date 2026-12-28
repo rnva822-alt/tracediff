@@ -7,7 +7,7 @@ import { type Capture, type Hit, type Phase, phases } from './har'
 
 type Close = { close: () => void }
 
-function Dialog({
+export function Dialog({
   title,
   children,
   close,

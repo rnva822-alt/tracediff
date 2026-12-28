@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { compare, match, select } from './compare'
 import { example } from './example'
+import { assess, defaults } from './budget'
 import { parseHar } from './har'
 
 function run(...requests: [string, number, number?, string?][]) {
@@ -68,5 +69,45 @@ describe('matching', () => {
     expect(select(rows, '', 'Failed', 'API', 'Start time').map((row) => row.hit.path)).toEqual([
       '/v2/coupons',
     ])
+  })
+})
+
+describe('performance budgets', () => {
+  it('reports all four example regressions and accepts exact thresholds', () => {
+    const { summary } = compare(...example)
+    const report = assess(summary, defaults)
+    expect(report).toMatchObject({ verdict: 'fail', violations: 4 })
+    expect(report.checks.map((item) => item.actual)).toEqual([733, 419.312, 620, 1])
+    const relaxed = { spanMs: 733, transferKB: 420, largestSlowdownMs: 620, newFailures: 1 }
+    expect(assess(summary, relaxed).verdict).toBe('pass')
+    expect(assess(compare(example[1], example[0]).summary, defaults).verdict).toBe('pass')
+  })
+
+  it('treats incomplete coverage as unknown instead of passing silently', () => {
+    const { summary } = compare(run(['/x', 10]), run(['/y', 10]))
+    const report = assess(summary, defaults)
+    expect(report.verdict).toBe('review')
+    expect(report.checks.filter((check) => check.actual === null).map((check) => check.metric)).toEqual([
+      'transferKB',
+      'largestSlowdownMs',
+    ])
+    const reverse = compare(example[1], example[0]).summary
+    expect(assess({ ...reverse, baseline: { ...reverse.baseline, skipped: 1 } }, defaults).verdict).toBe(
+      'review',
+    )
+    expect(
+      assess({ ...reverse, comparison: { ...reverse.comparison, multiplePages: true } }, defaults).verdict,
+    ).toBe('review')
+  })
+
+  it('flags new failures even when a different failure disappeared and exports no request data', () => {
+    const first = run(['/a', 100, 500], ['/private?token=abc', 100])
+    const second = run(['/a', 100], ['/private?token=abc', 100, 500])
+    const { summary } = compare(first, second)
+    const report = assess(summary, defaults)
+    expect(report).toMatchObject({ verdict: 'fail', violations: 1 })
+    expect(JSON.stringify(report)).not.toMatch(/secret|private|token|abc|https|\.har|GET/)
+    expect(() => assess(summary, { ...defaults, spanMs: -1 })).toThrow(RangeError)
+    expect(() => assess(summary, { ...defaults, newFailures: NaN })).toThrow(RangeError)
   })
 })
